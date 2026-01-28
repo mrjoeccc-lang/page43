@@ -1,0 +1,386 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>남자가 평생 기억하는 여자의 '특정 향기' 분석 - Dark Melo V9.7</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://html2canvas.hertzen.com/dist/html2canvas.min.js"></script>
+    <style>
+        /* V9.7 다크 느와르 스타일 정의 */
+        :root {
+            --neon-red: #ff0055;
+            --neon-blue: #00e5ff;
+            --neon-purple: #bb00ff;
+            --bg-dark: #050505;
+            --bg-card: #121212;
+            --text-light: #ffffff;
+        }
+        body {
+            background-color: var(--bg-dark);
+            color: var(--text-light);
+            font-family: 'Pretendard', -apple-system, BlinkMacSystemFont, system-ui, Roboto, sans-serif;
+            padding: 0; margin: 0;
+            overflow-x: hidden;
+        }
+        .container { max-width: 680px; margin: 0 auto; padding: 15px; }
+
+        /* 퀴즈 레이아웃 */
+        .quiz-container { background: var(--bg-card); padding: 25px; border-radius: 15px; border: 1px solid #333; box-shadow: 0 0 20px rgba(0,0,0,0.8); }
+        .question-text { font-size: 1.3rem; font-weight: bold; margin-bottom: 25px; line-height: 1.4; }
+        .option-btn {
+            width: 100%; padding: 15px; margin-bottom: 12px;
+            background: #1a1a1a; border: 1px solid #444; border-radius: 10px;
+            color: #ddd; text-align: left; font-size: 1rem; cursor: pointer;
+            transition: all 0.2s ease;
+        }
+        .option-btn:hover { background: #252525; border-color: var(--neon-red); box-shadow: 0 0 10px rgba(255,0,85,0.2); }
+        .progress-bar { width: 100%; height: 5px; background: #333; margin-bottom: 20px; border-radius: 5px; overflow: hidden; }
+        .progress-fill { height: 100%; background: linear-gradient(90deg, var(--neon-red), var(--neon-purple)); transition: width 0.3s ease; }
+
+        /* === 결과 페이지 레이아웃 강제 설정 === */
+        /* 1. 최상단 저장 버튼 */
+        .save-btn {
+            width: 100%; padding: 18px;
+            background: linear-gradient(90deg, var(--neon-red), var(--neon-purple));
+            color: white; font-weight: bold; font-size: 1.2rem;
+            border: none; border-radius: 12px;
+            box-shadow: 0 0 25px rgba(255,0,85,0.5);
+            cursor: pointer; margin-bottom: 25px; position: relative; z-index: 10;
+            animation: pulse-btn 2s infinite;
+        }
+        @keyframes pulse-btn { 0% { box-shadow: 0 0 20px rgba(255,0,85,0.4); } 50% { box-shadow: 0 0 35px rgba(255,0,85,0.7); } 100% { box-shadow: 0 0 20px rgba(255,0,85,0.4); } }
+
+        /* 캡처 영역 스타일 */
+        #full-capture-area {
+            background-color: var(--bg-card); padding: 25px; border-radius: 15px; border: 1px solid #333;
+            background-image: radial-gradient(circle at top right, rgba(255,0,85,0.05), transparent 40%), radial-gradient(circle at bottom left, rgba(0,229,255,0.05), transparent 40%);
+        }
+
+        /* 2. 히든 정답 박스 (저장 버튼 바로 아래) */
+        .hidden-truth-box {
+            background: rgba(255, 0, 85, 0.1); border: 2px solid var(--neon-red);
+            padding: 20px; border-radius: 12px; margin-bottom: 30px; text-align: left;
+            position: relative; overflow: hidden;
+        }
+        .hidden-truth-box::before { content: ''; position: absolute; top: 0; left: -50%; width: 100%; height: 100%; background: linear-gradient(90deg, transparent, rgba(255,255,255,0.1), transparent); animation: glitch-shine 3s infinite; }
+        @keyframes glitch-shine { 0% { left: -50%; } 100% { left: 150%; } }
+
+        /* 3. 요약 및 차트 레이아웃 */
+        .summary-header { text-align: center; margin-bottom: 30px; }
+        .summary-header h1 { font-size: 2.2em; color: #fff; margin: 15px 0; text-shadow: 0 0 15px var(--neon-red); letter-spacing: -1px; }
+        .result-tag { background: var(--neon-red); color: white; padding: 5px 12px; border-radius: 20px; font-size: 0.8rem; font-weight: bold; text-transform: uppercase; letter-spacing: 1px; }
+        .donut-wrapper { width: 160px; height: 160px; margin: 20px auto; position: relative; }
+        .donut-percent { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); color: var(--neon-red); font-weight: bold; font-size: 1.8rem; text-shadow: 0 0 10px rgba(255,0,85,0.5); }
+
+        /* 차트 그리드 시스템 */
+        .chart-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; margin-bottom: 25px; }
+        .chart-box { background: #181818; padding: 15px; border-radius: 12px; border: 1px solid #2a2a2a; }
+        .chart-box.full-width { grid-column: span 2; }
+        .chart-box h3 { color: var(--neon-blue); margin-top: 0; font-size: 1rem; margin-bottom: 10px; display: flex; justify-content: space-between; align-items: center; }
+        .chart-title-deco { display: inline-block; width: 8px; height: 8px; background: var(--neon-blue); border-radius: 50%; margin-right: 8px; box-shadow: 0 0 5px var(--neon-blue); }
+
+        /* 상세 분석 텍스트 박스 (800자 이상) */
+        .deep-analysis-box { background: #181818; padding: 25px; border-radius: 15px; text-align: left; line-height: 1.8; color: #ddd; margin-top: 30px; border-left: 4px solid var(--neon-purple); }
+        .deep-analysis-box h3 { color: var(--neon-purple); margin-bottom: 15px; font-size: 1.3rem; border-bottom: 1px solid #333; padding-bottom: 10px; }
+        .deep-analysis-box p { margin-bottom: 20px; white-space: pre-line; }
+        .highlight { color: var(--neon-red); font-weight: bold; }
+
+        /* ★ 유니버설 이미지 저장 모달 (PC/Mobile 공용) ★ */
+        #img-modal-box { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.95); z-index: 99999; overflow-y: auto; text-align: center; backdrop-filter: blur(5px); }
+        .modal-content { position: relative; width: 100%; min-height: 100%; padding: 60px 0 20px; display: flex; justify-content: center; align-items: flex-start; }
+        #generated-img { width: 90%; max-width: 500px; height: auto; border: 3px solid var(--neon-red); border-radius: 10px; box-shadow: 0 0 40px rgba(255,0,85,0.3); object-fit: contain; }
+        .close-modal { position: fixed; top: 20px; right: 25px; color: #fff; font-size: 40px; cursor: pointer; z-index: 100001; transition: transform 0.2s; }
+        .close-modal:hover { transform: scale(1.1); color: var(--neon-red); }
+        .save-guide { position: fixed; top: 25px; left: 50%; transform: translateX(-50%); background: var(--neon-red); color: white; padding: 10px 25px; border-radius: 30px; font-weight: bold; z-index: 100001; font-size: 0.9rem; white-space: nowrap; box-shadow: 0 0 15px rgba(255,0,85,0.4); }
+        
+        /* 반응형 및 광고 배치 */
+        @media (max-width: 768px) { .chart-grid { grid-template-columns: 1fr; } .chart-box.full-width { grid-column: span 1; } }
+        .fixed-ad-left { position: fixed; left: 10px; top: 50%; transform: translateY(-50%); z-index: 990; }
+        .fixed-ad-right { position: fixed; right: 10px; top: 50%; transform: translateY(-50%); z-index: 990; }
+        @media (max-width: 1100px) { .fixed-ad-left, .fixed-ad-right { display: none; } } /* 모바일 화면 가림 방지 */
+    </style>
+</head>
+<body>
+    <div style="text-align:center; margin: 20px 0;"> <script src="https://ads-partners.coupang.com/g.js"></script> <script> new PartnersCoupang.G({"id":934700,"trackingCode":"AF6743075","subId":null,"template":"carousel","width":"680","height":"140"}); </script> </div>
+
+    <div class="container">
+        <div id="quiz-box">
+            <div class="progress-bar"><div class="progress-fill" id="progress-fill" style="width: 10%;"></div></div>
+            <div class="quiz-container">
+                <div id="question-text" class="question-text">질문 로딩중...</div>
+                <div id="options-container"></div>
+            </div>
+        </div>
+
+        <div id="result-box" style="display:none;">
+            <button onclick="captureFullReport()" class="save-btn">
+                📸 결과 이미지 생성 (저장하기)
+            </button>
+
+            <div id="full-capture-area">
+                <div class="hidden-truth-box">
+                    <h3 style="color:var(--neon-red); margin-top:0; display:flex; align-items:center;">
+                        🔒 The Hidden Truth <span style="font-size:0.8rem; margin-left:auto; color:#ccc;">(숏폼 비공개 내용)</span>
+                    </h3>
+                    <p style="margin:10px 0; font-weight:bold; font-size:1.15rem; color:#fff; line-height:1.5;">
+                        "남자를 미치게 하는 진짜 트리거는 '페로몬(VNO)'의 무의식적 타격이다."
+                    </p>
+                    <p style="font-size:0.95rem; color:#ccc; line-height:1.6;">
+                        영상에서 밝히지 않은 진실은, 우리가 '냄새'로 인지하는 향기 이외에, 코 안의 '서골코기관(VNO)'이 감지하는 화학적 신호(페로몬)가 존재한다는 것입니다. 이는 이성을 완전히 우회하여 뇌의 시상하부(성욕, 감정 중추)를 직접 타격하며, 본능적인 끌림과 각인을 만들어내는 가장 은밀하고 강력한 무기입니다. 당신의 고유한 체취와 특정 향수의 결합이 이 스위치를 켤 때, 그는 영원히 당신을 잊을 수 없게 됩니다.
+                    </p>
+                </div>
+
+                <div class="summary-header">
+                    <span class="result-tag">V9.7 ULTRA ANALYSIS</span>
+                    <h1>[결과 유형: 뉴로-임프린트 마스터]</h1>
+                    <p style="color:#bbb; margin-bottom:5px;">당신의 향기는 그의 뇌에 영구적으로 각인됩니다.</p>
+                    <div class="donut-wrapper">
+                        <canvas id="doughnutChart"></canvas>
+                        <div class="donut-percent">92%</div>
+                    </div>
+                    <p style="color:var(--neon-red); font-weight:bold; margin-top:10px;">▲ 치명적 각인 지수</p>
+                </div>
+
+                <div class="chart-grid">
+                    <div class="chart-box full-width" style="background:#1a1a1a;">
+                        <h3><span><i class="chart-title-deco"></i>6대 핵심 심리 지표 (Radar)</span></h3>
+                        <canvas id="radarChart" height="220"></canvas>
+                    </div>
+                    <div class="chart-box">
+                        <h3><span><i class="chart-title-deco"></i>무의식 욕구 분포 (Polar Area)</span></h3>
+                        <canvas id="polarChart"></canvas>
+                    </div>
+                    <div class="chart-box">
+                        <h3><span><i class="chart-title-deco"></i>기억 지속성 예측 (Line)</span></h3>
+                        <canvas id="lineChart"></canvas>
+                    </div>
+                    <div class="chart-box full-width">
+                        <h3><span><i class="chart-title-deco"></i>반응 유발 속도 비교 (Vertical Bar)</span></h3>
+                        <canvas id="barChart" height="150"></canvas>
+                        <p style="font-size:0.8rem; color:#999; text-align:center; margin-top:10px;">*당신의 향기는 본능 영역에 가장 빠르게 도달합니다.</p>
+                    </div>
+                    <div class="chart-box full-width">
+                        <h3><span><i class="chart-title-deco"></i>희소성 비교 분석 (Horizontal Bar)</span></h3>
+                        <canvas id="hbarChart" height="100"></canvas>
+                    </div>
+                </div>
+
+                <div class="deep-analysis-box">
+                    <h3>01. 핵심 진단: 뇌를 해킹하는 '설계된 우연'</h3>
+                    <p>
+                        당신은 본능적으로 자신의 이미지를 상대방의 뇌리에 깊숙이 박아넣는 능력을 갖추고 있습니다. 테스트 결과, 당신의 향기 전략은 단순한 좋은 냄새를 넘어선, 고도로 계산된(혹은 천부적인) <span class="highlight">'심리적 앵커링(Anchoring)'</span> 기법에 가깝습니다. 당신은 상대방이 가장 방심했을 때, 혹은 감정이 가장 고조되었을 때의 특정 순간과 당신의 고유한 향기를 결합시키는 재능이 있습니다. 이는 뇌의 해마(기억)와 편도체(감정)를 동시에 자극하여, 그가 비슷한 향을 맡을 때마다 당신에 대한 기억이 조건반사적으로 튀어나오게 만듭니다. 당신의 치명적 각인 지수 92%는 그가 당신을 '의지'로 잊는 것이 불가능에 가까운 상태임을 시사합니다. 그는 이미 당신이라는 마약에 중독된 상태와 다름없습니다.
+                    </p>
+
+                    <h3>02. 무의식 분석: 이중적인 매력의 '경계선'</h3>
+                    <p>
+                        레이더 차트와 폴라 에어리어 차트가 보여주듯, 당신의 무의식 속에는 <span class="highlight">'극강의 안식처'</span>를 제공하고 싶은 모성적 본능과, 상대를 파멸로 이끌 수도 있는 <span class="highlight">'위험한 팜므파탈'</span>의 욕구가 아슬아슬하게 공존하고 있습니다. 이 모순적인 이중성이야말로 남자들을 미치게 만드는 핵심 동력입니다. 당신의 향기는 처음에는 포근하고 안전하게 다가와 그의 경계심을 완전히 무장해제시키지만, 그 이면에는 날카롭고 관능적인 스파이크가 숨겨져 있어 그의 본능적인 정복욕과 불안감을 동시에 자극합니다. 그는 당신에게서 벗어나려 할수록 더 깊은 수렁으로 빠져드는 느낌을 받게 되며, 이 강렬한 감정적 롤러코스터는 당신의 향기와 결합되어 그의 뇌에 영구적인 트라우마 수준의 강렬한 흔적을 남깁니다.
+                    </p>
+
+                    <h3>03. 시크릿 솔루션: 절대적 우위를 점하는 '부재의 미학'</h3>
+                    <p>
+                        이미 당신은 관계의 우위를 점하고 있습니다. 이제 필요한 것은 이 강력한 무기를 전략적으로 사용하는 것입니다. <span class="highlight">'프루스트 효과'</span>를 극대화하기 위해, 가장 행복하고 강렬했던 순간에만 특정 향수를 사용하십시오. 그리고 결정적인 순간에 그 향기와 함께 그의 곁에서 <span class="highlight">'사라지십시오'</span>. 당신의 부재는 그에게 견딜 수 없는 금단 증상을 일으킬 것입니다. 그는 당신이 없는 공간에서 미친 듯이 당신의 잔향을 찾아 헤매게 될 것이며, 그 과정에서 당신의 존재감은 신격화될 정도로 거대해집니다. 기억하십시오. 완성된 향기는 늘 당신이 자리를 비운 후에 가장 강렬하게 피어납니다. 이것이 당신이 그를 영원히 지배하는 마지막 열쇠입니다.
+                    </p>
+                </div>
+                <p style="text-align:center; color:#555; font-size:10px; margin-top:30px; letter-spacing:1px;">ANALYSIS BY DARK MELO CUT MACHINE V9.7 ULTRA. ALL RIGHTS RESERVED.</p>
+            </div> </div>
+    </div>
+
+    <div style="text-align:center; margin: 20px 0;"> <script src="https://ads-partners.coupang.com/g.js"></script> <script> new PartnersCoupang.G({"id":934700,"trackingCode":"AF6743075","subId":null,"template":"carousel","width":"680","height":"140"}); </script> </div>
+
+    <div class="fixed-ad-left"> <iframe src="https://coupa.ng/cliIwh" width="120" height="240" frameborder="0" scrolling="no" referrerpolicy="unsafe-url" browsingtopics></iframe> </div>
+    <div class="fixed-ad-right"> <iframe src="https://coupa.ng/cliIyb" width="120" height="240" frameborder="0" scrolling="no" referrerpolicy="unsafe-url" browsingtopics></iframe> </div>
+
+    <footer style="text-align:center; padding:20px; color:#666; font-size:0.8rem;">
+        <p>이 포스팅은 쿠팡 파트너스 활동의 일환으로, 이에 따른 일정액의 수수료를 제공받습니다.</p>
+    </footer>
+
+    <div id="img-modal-box">
+        <div class="save-guide">PC: 우클릭 후 저장 / Mobile: 꾹 눌러서 사진 저장</div>
+        <div class="close-modal" onclick="document.getElementById('img-modal-box').style.display='none'">&times;</div>
+        <div class="modal-content"></div>
+    </div>
+
+    <script>
+        // 10문항/4선택지 데이터 (뇌과학/심리학 기반)
+        const quizData = [
+            { q: "Q1. 당신이 본능적으로 더 끌리는 향기의 유형은?", a: ["A. 뇌를 진정시키는 포근한 살냄새, 비누향 (안정)", "B. 심박수를 높이는 짙은 머스크, 우디향 (자극)", "C. 상큼하고 달콤한 과일, 플로럴향 (쾌락)", "D. 톡 쏘는 듯한 스파이시, 알데하이드향 (긴장)"] },
+            { q: "Q2. 강렬한 향수 냄새를 맡았을 때, 당신의 첫 반응은?", a: ["A. 이성적으로 어떤 브랜드인지 분석한다. (인지)", "B. 과거의 특정 기억이나 사람이 떠오른다. (해마 자극)", "C. 나도 모르게 기분이 확 바뀌거나 흥분된다. (편도체 자극)", "D. 불쾌감을 느끼고 자리를 피한다. (회피 본능)"] },
+            { q: "Q3. 이성에게 가장 어필하고 싶은 나의 이미지는?", a: ["A. 언제든 돌아올 수 있는 따뜻한 안식처", "B. 위험하지만 거부할 수 없는 치명적 매력", "C. 늘 새롭고 질리지 않는 다채로운 즐거움", "D. 누구도 범접할 수 없는 고고한 아우라"] },
+            { q: "Q4. '향기'가 이성적 판단(조건, 외모 등)을 마비시킬 수 있다고 믿는가?", a: ["A. 절대적으로 믿는다. 향기가 전부다.", "B. 어느 정도 영향을 주지만, 결정적 이진 않다.", "C. 순간적인 착각일 뿐, 이성이 더 중요하다.", "D. 전혀 믿지 않는다. 냄새는 냄새일 뿐."] },
+            { q: "Q5. 그 사람과 함께 있을 때 가장 기억에 남는 '배경 향기'는?", a: ["A. 비 온 뒤의 젖은 흙내음, 새벽 공기", "B. 고급스러운 호텔 로비나 바(Bar)의 향", "C. 맛있는 음식이 가득한 레스토랑의 향", "D. 소독약 냄새나 차가운 금속의 향"] },
+            { q: "Q6. 나의 고유한 체취(살냄새)에 대한 자신감은?", a: ["A. 매우 높다. 향수보다 내 살냄새가 더 강력하다.", "B. 보통이다. 향수로 커버하는 편이다.", "C. 낮다. 내 체취를 별로 좋아하지 않는다.", "D. 잘 모르겠다. 신경 써본 적 없다."] },
+            { q: "Q7. 상대방이 나를 어떤 '느낌'으로 기억해주길 바라는가?", a: ["A. 엄마 품처럼 포근하고 아련한 느낌", "B. 심장이 터질 것 같은 강렬하고 위험한 느낌", "C. 상큼하고 유쾌한 비타민 같은 느낌", "D. 차갑고 도도해서 다가가기 힘든 느낌"] },
+            { q: "Q8. 향기와 관련된 가장 강력한 경험은?", a: ["A. 길을 걷다 우연히 맡은 향에 옛 연인이 떠올라 멈칫했던 경험", "B. 상대의 향기 때문에 이성적인 판단이 흐려져 스킨십을 허락한 경험", "C. 특정 장소의 냄새가 너무 좋아서 그곳을 다시 찾은 경험", "D. 특별한 경험 없다."] },
+            { q: "Q9. 내가 생각하는 '나만의 시그니처 향'의 지속력은?", a: ["A. 은은하게 며칠 동안 계속 맴도는 잔향", "B. 짧고 강렬하게 폭발하고 사라지는 탑노트", "C. 적당히 유지되다가 부드럽게 사라지는 미들노트", "D. 거의 느껴지지 않을 만큼 아주 약한 향"] },
+            { q: "Q10. 만약 단 하나의 향기로 상대를 지배할 수 있다면, 어떤 향을 택하겠는가?", a: ["A. 그의 무의식을 조종하는 '페로몬 향'", "B. 그의 이성을 마비시키는 '마약 같은 향'", "C. 그의 트라우마를 자극하는 '위험한 향'", "D. 그의 가장 행복했던 시절의 '추억의 향'"] }
+        ];
+
+        let currentQuiz = 0;
+        // 테스트 목적상 결과는 특정 유형으로 고정 (실제 서비스 시 로직 구현 필요)
+        
+        function loadQuiz() {
+            const quiz = quizData[currentQuiz];
+            document.getElementById("question-text").innerText = quiz.q;
+            const optionsContainer = document.getElementById("options-container");
+            optionsContainer.innerHTML = "";
+            quiz.a.forEach((answer, index) => {
+                const btn = document.createElement("button");
+                btn.innerText = answer;
+                btn.className = "option-btn";
+                btn.onclick = () => nextQuiz(index);
+                optionsContainer.appendChild(btn);
+            });
+            document.getElementById("progress-fill").style.width = `${(currentQuiz + 1) * 10}%`;
+        }
+
+        function nextQuiz(selectedOption) {
+            // (이곳에 선택지별 점수 계산 로직이 들어갑니다)
+            currentQuiz++;
+            if (currentQuiz < quizData.length) {
+                loadQuiz();
+            } else {
+                showResult();
+            }
+        }
+
+        function showResult() {
+            document.getElementById("quiz-box").style.display = "none";
+            document.getElementById("result-box").style.display = "block";
+            renderCharts(); // 결과 화면 표시 후 차트 렌더링
+            window.scrollTo(0, 0); // 상단으로 이동
+        }
+
+        // Chart.js 렌더링 함수 (다크 느와르 스타일 적용)
+        function renderCharts() {
+            Chart.defaults.color = '#999';
+            Chart.defaults.borderColor = '#333';
+
+            // 1. Doughnut Chart (치명적 각인 지수)
+            new Chart(document.getElementById('doughnutChart'), {
+                type: 'doughnut',
+                data: { datasets: [{ data: [92, 8], backgroundColor: ['#ff0055', '#222'], borderWidth: 0 }] },
+                options: { cutout: '75%', plugins: { legend: { display: false }, tooltip: { enabled: false } }, animation: { animateScale: true } }
+            });
+
+            // 2. Radar Chart (6대 핵심 심리 지표)
+            new Chart(document.getElementById('radarChart'), {
+                type: 'radar',
+                data: {
+                    labels: ['본능적 끌림', '기억 각인력', '위험한 매력', '심리적 안정감', '중독/집착 유발', '이성 마비력'],
+                    datasets: [{
+                        label: '나의 데이터',
+                        data: [95, 90, 85, 60, 92, 88],
+                        backgroundColor: 'rgba(255, 0, 85, 0.4)',
+                        borderColor: '#ff0055',
+                        pointBackgroundColor: '#ff0055',
+                        borderWidth: 2
+                    }]
+                },
+                options: { scales: { r: { angleLines: { color: '#333' }, grid: { color: '#333' }, pointLabels: { color: '#ddd', font: { size: 11 } }, suggestMin: 0, suggestMax: 100 } }, plugins: { legend: { display: false } } }
+            });
+
+            // 3. Polar Area Chart (무의식 욕구 분포)
+            new Chart(document.getElementById('polarChart'), {
+                type: 'polarArea',
+                data: {
+                    labels: ['지배욕', '모성애', '파괴본능', '인정욕구', '신비주의'],
+                    datasets: [{
+                        data: [85, 65, 75, 60, 90],
+                        backgroundColor: ['rgba(255, 0, 85, 0.7)', 'rgba(0, 229, 255, 0.7)', 'rgba(187, 0, 255, 0.7)', 'rgba(255, 94, 0, 0.7)', 'rgba(100, 100, 100, 0.7)'],
+                        borderWidth: 1, borderColor: '#222'
+                    }]
+                },
+                options: { scales: { r: { grid: { color: '#333' }, backdropColor: 'transparent' } }, plugins: { legend: { position: 'right', labels: { color: '#ccc', font: { size: 10 } } } } }
+            });
+
+             // 4. Line Chart (기억 지속성 예측)
+             new Chart(document.getElementById('lineChart'), {
+                type: 'line',
+                data: {
+                    labels: ['직후', '1개월', '6개월', '1년', '5년', '10년+'],
+                    datasets: [{
+                        label: '기억 선명도', data: [100, 98, 95, 92, 88, 85],
+                        borderColor: '#00e5ff', backgroundColor: 'rgba(0, 229, 255, 0.2)', fill: true, tension: 0.4, borderWidth: 3
+                    }]
+                },
+                options: { scales: { y: { beginAtZero: true, max: 100, grid: { color: '#333' } }, x: { grid: { color: '#333' } } }, plugins: { legend: { display: false } } }
+            });
+
+            // 5. Vertical Bar Chart (반응 유발 속도 비교)
+            new Chart(document.getElementById('barChart'), {
+                type: 'bar',
+                data: {
+                    labels: ['시각 정보', '청각 정보', '촉각 정보', '나의 향기(후각)'],
+                    datasets: [{
+                        label: '뇌 도달 속도(ms)', data: [450, 300, 200, 50],
+                        backgroundColor: ['#333', '#333', '#333', '#ff0055'], barPercentage: 0.6
+                    }]
+                },
+                options: { indexAxis: 'x', scales: { y: { grid: { color: '#333' } }, x: { grid: { display: false } } }, plugins: { legend: { display: false } } }
+            });
+
+            // 6. Horizontal Bar Chart (희소성 비교 분석)
+            new Chart(document.getElementById('hbarChart'), {
+                type: 'bar',
+                data: {
+                    labels: ['평균적 매력', '상위 10% 매력', '나의 희소 가치'],
+                    datasets: [{
+                        label: '희소성 점수', data: [30, 65, 98],
+                        backgroundColor: ['#555', '#888', 'linear-gradient(90deg, #ff0055, #bb00ff)'], // 그라데이션은 JS에서 복잡하므로 단색 처리 후 CSS로 보완하거나 단색 사용
+                        backgroundColor: ['#333', '#666', '#bb00ff'], barPercentage: 0.5
+                    }]
+                },
+                options: { indexAxis: 'y', scales: { x: { grid: { color: '#333' }, max: 100 }, y: { grid: { display: false } } }, plugins: { legend: { display: false } } }
+            });
+        }
+
+        // 유니버설 이미지 저장 및 공유 로직 (모달 방식)
+        function captureFullReport() {
+             // 1. 광고 팝업 (수익화 연동)
+            window.open('https://link.coupang.com/a/dvbdRZ', '_blank');
+
+            const element = document.getElementById("full-capture-area");
+            const modal = document.getElementById("img-modal-box");
+            const modalContent = document.querySelector("#img-modal-box .modal-content");
+            
+            // 기존 생성된 이미지 제거
+            const oldImg = document.getElementById("generated-img");
+            if(oldImg) oldImg.remove();
+
+            // html2canvas 실행 전 임시 스타일 변경 (텍스트 줄바꿈 문제 해결 등)
+            const originalStyle = element.getAttribute("style");
+            element.style.width = "680px"; // PC 기준 고정폭 설정
+            element.style.margin = "0 auto";
+            element.style.borderRadius = "0"; // 캡처 시 둥근 모서리 제거
+
+            html2canvas(element, { 
+                backgroundColor: "#121212", 
+                scale: 2, // 고해상도 캡처
+                useCORS: true, // 이미지 로딩 이슈 방지
+                logging: false,
+                allowTaint: true,
+                scrollY: -window.scrollY // 스크롤 위치 보정
+            }).then(canvas => {
+                // 캡처 후 스타일 복원
+                element.setAttribute("style", originalStyle || "");
+
+                const img = document.createElement("img");
+                img.src = canvas.toDataURL("image/png");
+                img.id = "generated-img";
+                
+                modalContent.appendChild(img);
+                modal.style.display = "block"; // 모달 띄우기
+            }).catch(err => {
+                 // 스타일 복원 (에러 발생 시에도)
+                element.setAttribute("style", originalStyle || "");
+                alert("이미지 생성 중 오류가 발생했습니다. 다시 시도해주세요.");
+                console.error(err);
+            });
+        }
+
+        // 초기 실행
+        loadQuiz();
+    </script>
+</body>
+</html>
